@@ -102,9 +102,9 @@ bool FileUploader::begin(fs::FS &sd) {
 #ifdef ENABLE_SLEEPHQ_UPLOAD
     if (endpointType == "SLEEPHQ") {
         sleephqUploader = new SleepHQUploader(
-            config->getEndpoint(),
-            config->getEndpointUser(),
-            config->getEndpointPassword()
+            config->getSleepHQClientUID(),
+            config->getSleepHQClientSecret(),
+            config->getSleepHQDeviceID()
         );
         
         LOG("[FileUploader] SleepHQUploader created (will connect during upload)");

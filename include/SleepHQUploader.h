@@ -3,6 +3,8 @@
 
 #include <Arduino.h>
 #include <FS.h>
+#include <HTTPClient.h>
+#include <UrlEncode.h>
 
 #ifdef ENABLE_SLEEPHQ_UPLOAD
 
@@ -27,16 +29,18 @@
 class SleepHQUploader {
 private:
     String apiEndpoint;    // SleepHQ API endpoint
-    String apiKey;         // API key or OAuth token
-    String userId;         // User ID for SleepHQ account
-    bool authenticated;
+    String clientUID;      // OAuth client id -- configured
+    String clientSecret;   // OAuth client secreta -- configured
+    String accessToken;    // OAuth access token -- fetched dynamically
+    time_t accessTokenExpiresAt;
+    // Note: No OAuth refresh token since it's not supported by SleepHQ
+    String teamID;
     
-    bool parseEndpoint(const String& endpoint);
     bool authenticate();
     void disconnect();
 
 public:
-    SleepHQUploader(const String& endpoint, const String& user, const String& apiKey);
+    SleepHQUploader(const String& clientUID, const String& clientSecret, const String& deviceID);
     ~SleepHQUploader();
     
     bool begin();

@@ -6,6 +6,7 @@
 const char* Config::PREFS_NAMESPACE = "cpap_creds";
 const char* Config::PREFS_KEY_WIFI_PASS = "wifi_pass";
 const char* Config::PREFS_KEY_ENDPOINT_PASS = "endpoint_pass";
+const char* Config::PREFS_KEY_SLEEPHQ_CLIENT_SECRET = "sleep_hq_client_secret";
 const char* Config::CENSORED_VALUE = "***STORED_IN_FLASH***";
 
 Config::Config() : 
@@ -113,6 +114,8 @@ bool Config::censorConfigFile(fs::FS &sd) {
     // Update credential fields with censored values
     doc["WIFI_PASS"] = CENSORED_VALUE;
     doc["ENDPOINT_PASS"] = CENSORED_VALUE;
+    doc["SLEEPHQ_CLIENT_ID"] = CENSORED_VALUE;
+    doc["SLEEPHQ_CLIENT_SECRET"] = CENSORED_VALUE;
     
     LOG_DEBUG("Credential fields updated with censored values");
     
@@ -324,16 +327,19 @@ bool Config::loadFromSD(fs::FS &sd) {
             LOG("Falling back to plain text mode for this session");
             wifiPassword = doc["WIFI_PASS"] | "";
             endpointPassword = doc["ENDPOINT_PASS"] | "";
+            sleepHQClientSecret = doc["SLEEP_HQ_CLIENT_SECRET"] | "";
             credentialsInFlash = false;
             storePlainText = true;  // Force plain text mode due to Preferences failure
         } else {
             // Read credential values from config.json
             String configWifiPass = doc["WIFI_PASS"] | "";
             String configEndpointPass = doc["ENDPOINT_PASS"] | "";
+            String configSleepHQClientSecret = doc["SLEEP_HQ_CLIENT_SECRET"] | "";
             
             // Check if credentials are censored
             bool wifiCensored = isCensored(configWifiPass);
             bool endpointCensored = isCensored(configEndpointPass);
+            bool sleepHQClientSecretCensored = isCensored(configSleepHQClientSecret);
             
             // PRIORITY: Always use config file credentials if they are not censored
             // Handle each credential individually - users can update one or both
@@ -341,6 +347,7 @@ bool Config::loadFromSD(fs::FS &sd) {
             LOG_DEBUG("Processing credentials individually...");
             LOGF("WiFi password censored: %s", wifiCensored ? "YES" : "NO");
             LOGF("Endpoint password censored: %s", endpointCensored ? "YES" : "NO");
+            LOGF("SleepHQ client secret censored: %s", sleepHQClientSecretCensored ? "YES" : "NO");
             
             // Handle WiFi password
             if (!wifiCensored && !configWifiPass.isEmpty()) {
@@ -366,14 +373,27 @@ bool Config::loadFromSD(fs::FS &sd) {
                 endpointPassword = "";
             }
             
+            // Handle SleepHQ client secret password
+            if (!sleepHQClientSecretCensored && !configSleepHQClientSecret.isEmpty()) {
+                LOG("Using SleepHQ client secret from config.json (user provided new credential)");
+                sleepHQClientSecret = configSleepHQClientSecret;
+            } else if (endpointCensored) {
+                LOG("Loading SleepHQ client secret from flash memory (censored in config)");
+                sleepHQClientSecret = loadCredential(PREFS_KEY_ENDPOINT_PASS, "");
+            } else {
+                LOG_WARN("SleepHQ client secret is empty in config.json");
+                sleepHQClientSecret = "";
+            }
+
             // Determine if we have any credentials in flash
-            credentialsInFlash = (wifiCensored || endpointCensored);
+            credentialsInFlash = (wifiCensored || endpointCensored || sleepHQClientSecretCensored);
             
             // Check if user provided any new credentials that need migration
             bool hasNewWifiCred = (!wifiCensored && !configWifiPass.isEmpty());
             bool hasNewEndpointCred = (!endpointCensored && !configEndpointPass.isEmpty());
+            bool hasNewSleepHQClientSecret = (!sleepHQClientSecretCensored && !configSleepHQClientSecret.isEmpty());
             
-            if (hasNewWifiCred || hasNewEndpointCred) {
+            if (hasNewWifiCred || hasNewEndpointCred || hasNewSleepHQClientSecret) {
                 // Attempt migration of new credentials
                 if (migrateToSecureStorage(sd)) {
                     LOG("New credentials migrated to secure storage successfully");
@@ -381,7 +401,7 @@ bool Config::loadFromSD(fs::FS &sd) {
                 } else {
                     LOG_WARN("Migration failed - new credentials will remain in plain text");
                 }
-            } else if (wifiCensored && endpointCensored) {
+            } else if (wifiCensored && endpointCensored && sleepHQClientSecretCensored) {
                 LOG("All credentials loaded from secure flash memory");
                 LOG("Credential storage: SECURE (flash memory)");
             }
@@ -389,7 +409,11 @@ bool Config::loadFromSD(fs::FS &sd) {
     }
     
     // Step 5: Validate configuration
-    isValid = !wifiSSID.isEmpty() && !endpoint.isEmpty();
+    bool wifiConfigValid = !wifiSSID.isEmpty();
+    bool endpointConfigValid = !endpoint.isEmpty();
+    bool sleepHQConfigValid = !sleepHQClientSecret.isEmpty() &&
+        !sleepHQDeviceID.isEmpty();
+    isValid = !wifiSSID.isEmpty() && (endpointConfigValid || sleepHQConfigValid);
     
     if (isValid) {
         LOG("========================================");
@@ -399,7 +423,12 @@ bool Config::loadFromSD(fs::FS &sd) {
         LOG("========================================");
     } else {
         LOG_ERROR("Configuration validation failed");
-        LOG("Missing required fields: WIFI_SSID or ENDPOINT");
+        if (!wifiConfigValid) {
+            LOG("Missing required fields: WIFI_SSID or ENDPOINT");
+        }
+        if (!(endpointConfigValid || sleepHQConfigValid)) {
+            LOG("Must configure either ENDPOINT or SLEEPHQ_CLIENT_UID, SLEEPHQ_CLIENT_SECRET, and SLEEPHQ_DEVICE_ID");
+        }
     }
     
     return isValid;
@@ -412,6 +441,9 @@ const String& Config::getEndpoint() const { return endpoint; }
 const String& Config::getEndpointType() const { return endpointType; }
 const String& Config::getEndpointUser() const { return endpointUser; }
 const String& Config::getEndpointPassword() const { return endpointPassword; }
+const String& Config::getSleepHQClientUID() const { return sleepHQClientUID; }
+const String& Config::getSleepHQClientSecret() const { return sleepHQClientSecret; }
+const String& Config::getSleepHQDeviceID() const { return sleepHQDeviceID; }
 int Config::getUploadHour() const { return uploadHour; }
 int Config::getSessionDurationSeconds() const { return sessionDurationSeconds; }
 int Config::getMaxRetryAttempts() const { return maxRetryAttempts; }

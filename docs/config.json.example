@@ -12,4 +12,8 @@
   "MAX_RETRY_ATTEMPTS": 3,
   "_comment_timezone_1": "GMT_OFFSET_HOURS: Offset from GMT in hours. Examples: PST=-8, EST=-5, UTC=0, CET=+1, JST=+9",
   "GMT_OFFSET_HOURS": 0,
+
+  "SLEEPHQ_CLIENT_UID": "",
+  "SLEEPHQ_CLIENT_SECRET": "",
+  "SLEEPHQ_DEVICE_TYPE_ID": "",
 }

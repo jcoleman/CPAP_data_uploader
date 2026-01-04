@@ -20,6 +20,9 @@ private:
     String endpointType;  // SMB, WEBDAV, SLEEPHQ
     String endpointUser;
     String endpointPassword;
+    String sleepHQClientUID;
+    String sleepHQClientSecret;
+    String sleepHQDeviceID;
     int uploadHour;
     int sessionDurationSeconds;
     int maxRetryAttempts;
@@ -40,6 +43,24 @@ private:
     static const char* PREFS_NAMESPACE;
     static const char* PREFS_KEY_WIFI_PASS;
     static const char* PREFS_KEY_ENDPOINT_PASS;
+    static const char* PREFS_KEY_SLEEPHQ_CLIENT_SECRET;
+    // Device ID is the type of machine, e.g. "ResMed Series 11 (Elite, AutoSet, etc)"
+    // The "devices" API endpoint returns data like this:
+    //
+    // {
+    //   "id": "17",
+    //   "type": "device",
+    //   "attributes": {
+    //     "id": 17,
+    //     "name": "Series 11 (Elite, AutoSet, etc)",
+    //     "brand": "ResMed",
+    //     "device_type": "CPAP"
+    //   }
+    // },
+    //
+    // Unfortunately, while the low-value IDs seem to be static across accounts, the
+    // high-value IDs are not.
+    static const char* PREFS_KEY_SLEEPHQ_DEVICE_ID;
     static const char* CENSORED_VALUE;
     
     // Preferences initialization and cleanup methods
@@ -70,6 +91,9 @@ public:
     const String& getEndpointType() const;
     const String& getEndpointUser() const;
     const String& getEndpointPassword() const;
+    const String& getSleepHQClientUID() const;
+    const String& getSleepHQClientSecret() const;
+    const String& getSleepHQDeviceID() const;
     int getUploadHour() const;
     int getSessionDurationSeconds() const;
     int getMaxRetryAttempts() const;
