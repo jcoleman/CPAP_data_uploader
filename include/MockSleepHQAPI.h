@@ -16,34 +16,18 @@ private:
     
     // Request handlers
     void handleRoot();
-    void handleTriggerUpload();
-    void handleLogs();
     void handleNotFound();
     
     // Helper methods
-    String getUptimeString();
     String getCurrentTimeString();
-    int getPendingFilesCount();
-    int getPendingFoldersCount();
     String escapeJson(const String& str);
 
 public:
-    MockSleepHQAPI(Config* cfg, UploadStateManager* state,
-                  TimeBudgetManager* budget, ScheduleManager* schedule, 
-                  WiFiManager* wifi = nullptr, CPAPMonitor* monitor = nullptr);
+    MockSleepHQAPI(Config* cfg);
     ~MockSleepHQAPI();
     
     bool begin();
     void handleClient();
-    
-    // Update manager references (needed after uploader recreation)
-    void updateManagers(UploadStateManager* state, TimeBudgetManager* budget, ScheduleManager* schedule);
-    void setWiFiManager(WiFiManager* wifi);
-    
-#ifdef ENABLE_OTA_UPDATES
-    // OTA manager access
-    void setOTAManager(OTAManager* ota);
-#endif
 };
 
 #endif // MOCK_SLEEP_HQ_API_H
